@@ -23,7 +23,7 @@ import { cn } from "@/lib/utils";
 import { ChevronLeft, ChevronRight, PlusCircle, Download } from "lucide-react";
 import { DatePicker } from "@/components/ui/date-picker";
 import { notifyScheduled } from "@/lib/notify-scheduled";
-import { brandDot, useQueuePosts, type QueueCard } from "@/lib/use-queue-posts";
+import { PLATFORM_DOT, platformDot, platformsOf, useQueuePosts, type QueueCard } from "@/lib/use-queue-posts";
 import { QueuePostDialog } from "@/components/queue-post-dialog";
 
 type Format = "reel" | "post" | "album" | "story" | "yt-short" | "yt-long" | "yt-live" | "x-post" | "fb-post" | "li-post";
@@ -497,15 +497,28 @@ export function CalendarClient() {
         </div>
       </div>
 
-      {/* Format legend */}
+      {/* Platform legend: one dot per platform a queued post goes to */}
       <div className="flex items-center gap-3 flex-wrap text-xs text-muted-foreground">
-        {(["reel", "album", "post", "story", "yt-short", "yt-long", "yt-live", "x-post", "fb-post", "li-post"] as Format[]).map((fmt) => (
-          <span key={fmt} className="flex items-center gap-1.5">
-            <span className={cn("w-2 h-2 rounded-full", formatDotColors[fmt])} />
-            {fmt}
+        {Object.entries(PLATFORM_DOT).map(([name, color]) => (
+          <span key={name} className="flex items-center gap-1.5">
+            <span className={cn("w-2 h-2 rounded-full", color)} />
+            {name}
           </span>
         ))}
       </div>
+
+      {/* Format legend, only for posts planned by hand on this page */}
+      {posts.length > 0 && (
+        <div className="flex items-center gap-3 flex-wrap text-xs text-muted-foreground">
+          <span>Planned:</span>
+          {(["reel", "album", "post", "story", "yt-short", "yt-long", "yt-live", "x-post", "fb-post", "li-post"] as Format[]).map((fmt) => (
+            <span key={fmt} className="flex items-center gap-1.5">
+              <span className={cn("w-2 h-2 rounded-full", formatDotColors[fmt])} />
+              {fmt}
+            </span>
+          ))}
+        </div>
+      )}
 
       <div className={cn("grid gap-4", selectedDate ? "grid-cols-1 md:grid-cols-[1fr_280px]" : "grid-cols-1")}>
         {/* Calendar grid */}
@@ -556,17 +569,20 @@ export function CalendarClient() {
                           {cell.day}
                         </div>
 
-                        {/* Queued post dots, coloured by brand */}
-                        {dayQueue.length > 0 && (
-                          <div className="flex flex-wrap gap-0.5 mb-0.5">
-                            {dayQueue.slice(0, 6).map((q) => (
-                              <span key={q.id} className={cn("w-1.5 h-1.5 rounded-full", brandDot(q.brand))} title={q.platform} />
-                            ))}
-                            {dayQueue.length > 6 && (
-                              <span className="text-[9px] text-muted-foreground leading-none mt-0.5">+{dayQueue.length - 6}</span>
-                            )}
-                          </div>
-                        )}
+                        {/* Queued post dots, one per platform */}
+                        {dayQueue.length > 0 && (() => {
+                          const dots = dayQueue.flatMap((q) => platformsOf(q).map((p) => ({ key: `${q.id}-${p}`, p, title: `${q.brand}: ${p}` })));
+                          return (
+                            <div className="flex flex-wrap gap-0.5 mb-0.5">
+                              {dots.slice(0, 10).map((d) => (
+                                <span key={d.key} className={cn("w-1.5 h-1.5 rounded-full", platformDot(d.p))} title={d.title} />
+                              ))}
+                              {dots.length > 10 && (
+                                <span className="text-[9px] text-muted-foreground leading-none mt-0.5">+{dots.length - 10}</span>
+                              )}
+                            </div>
+                          );
+                        })()}
 
                         {/* Post dots */}
                         {dayPosts.length > 0 && (
@@ -634,7 +650,7 @@ export function CalendarClient() {
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={q.image} alt="" className="h-9 w-9 shrink-0 rounded object-cover" />
                     ) : (
-                      <span className={cn("ml-1 w-2 h-2 shrink-0 rounded-full", brandDot(q.brand))} />
+                      <span className={cn("ml-1 w-2 h-2 shrink-0 rounded-full", platformDot(platformsOf(q)[0]))} />
                     )}
                     <div className="min-w-0">
                       <div className="text-xs font-medium truncate">{q.platform} · {q.time ?? "Facebook"}</div>

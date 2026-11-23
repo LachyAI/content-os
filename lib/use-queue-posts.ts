@@ -32,6 +32,26 @@ export function brandDot(brand: string) {
   return BRAND_DOT[brand.split(" + ")[0]] ?? "bg-zinc-400";
 }
 
+// Platform names as content-os-sync writes them (scripts/content-os-queue.mjs platformOf). One GHL post can
+// go to several, joined with " + ", so the calendar draws one dot per platform.
+export const PLATFORM_DOT: Record<string, string> = {
+  LinkedIn: "bg-blue-500",
+  "LinkedIn page": "bg-cyan-400",
+  "Facebook (personal)": "bg-violet-400",
+  "Facebook page": "bg-indigo-600",
+  Instagram: "bg-pink-500",
+  Threads: "bg-zinc-100",
+  "Google Business Profile": "bg-amber-400",
+};
+
+export function platformsOf(card: QueueCard) {
+  return card.platform.split(" + ");
+}
+
+export function platformDot(platform: string) {
+  return PLATFORM_DOT[platform] ?? "bg-zinc-500";
+}
+
 export function todayChiangMai() {
   return new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
 }
