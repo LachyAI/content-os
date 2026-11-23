@@ -22,6 +22,7 @@ import {
   GitBranch,
   Music2,
   PenLine,
+  TrendingUp,
 } from "lucide-react";
 import { usePinnedPosts } from "@/lib/use-pinned-posts";
 
@@ -40,6 +41,7 @@ const navItems = [
   { label: "LinkedIn", href: "/linkedin", icon: Briefcase },
   { label: "Calendar", href: "/calendar", icon: CalendarDays },
   { label: "Hooks", href: "/hooks", icon: Zap },
+  { label: "My Stats", href: "/stats", icon: TrendingUp },
   { label: "Analytics", href: "/analytics", icon: BarChart2 },
   { label: "Waterfall", href: "/waterfall", icon: GitBranch },
   { label: "News", href: "/news", icon: Newspaper },
