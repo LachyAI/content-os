@@ -13,7 +13,7 @@ const FACEBOOK_RULES = `FACEBOOK (his personal profile, friends and peers)
 - If the idea includes a link, put "The full guide is here 👇" on its own line, then the link on its own line, just before the question.`;
 
 const LINKEDIN_RULES = `LINKEDIN (western agency owners and founders)
-- Hook: two lines with no blank line between them. Line 1 starts with "Agency owners:" and names the problem or tension. Line 2 is the flip or the answer.
+- Hook: two lines with a blank line between them. Line 1 starts with "Agency owners:" and names the problem or tension. Line 2 is the flip or the answer.
 - Then a setup paragraph of 2 or 3 short lines in first person.
 - Then one bridge line ending in a colon, like "Here's what every AI agent needs before you hand it work:".
 - Then 5 to 7 numbered items. Number them with 1️⃣ 2️⃣ 3️⃣ 4️⃣ 5️⃣ 6️⃣ 7️⃣, never "1." or "2.". Each item is a short title line, then 2 or 3 lines that each start with "↳ " and hold one clean sentence. A blank line between items.
