@@ -26,6 +26,7 @@ export const BRAND_DOT: Record<string, string> = {
   LachlanCB: "bg-sky-400",
   ClearScale: "bg-orange-500",
   "ACoS IQ": "bg-emerald-500",
+  "The 20% Vault": "bg-amber-400",
 };
 
 export function brandDot(brand: string) {

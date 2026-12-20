@@ -25,7 +25,7 @@ export interface AnalyticsRow {
   platform: string;
   type: string;
   name: string;
-  brand: "ClearScale" | "LachlanCB" | "ACoS IQ";
+  brand: "ClearScale" | "LachlanCB" | "ACoS IQ" | "The 20% Vault";
   impressions: number;
   reach: number | null;
   likes: number;
@@ -77,6 +77,7 @@ interface GhlStats {
 
 export function brandFor(name: string): AnalyticsRow["brand"] {
   if (/acos/i.test(name)) return "ACoS IQ";
+  if (/vault|20percent/i.test(name)) return "The 20% Vault";
   if (/clearscale/i.test(name)) return "ClearScale";
   return "LachlanCB";
 }

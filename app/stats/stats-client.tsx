@@ -4,9 +4,10 @@ import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { brandDot } from "@/lib/use-queue-posts";
 import { cn } from "@/lib/utils";
-import type { AnalyticsRow } from "@/lib/ghl-analytics";
+import { brandFor, type AnalyticsRow } from "@/lib/ghl-analytics";
+import { Trends } from "./trends";
 
-const BRANDS: AnalyticsRow["brand"][] = ["LachlanCB", "ClearScale", "ACoS IQ"];
+const BRANDS: AnalyticsRow["brand"][] = ["LachlanCB", "The 20% Vault", "ClearScale", "ACoS IQ"];
 const PLATFORM_LABEL: Record<string, string> = {
   instagram: "Instagram",
   threads: "Threads",
@@ -34,6 +35,10 @@ interface GbpMonthRow {
   interactions: number | null;
   change: Record<"profileViews" | "websiteVisits" | "calls" | "chatClicks" | "searches" | "directions", number | null>;
 }
+
+// Google Business profiles kept off My Stats (Lachy, 2026-12-20: "GBP remove tablelands, resolute and Brett
+// handyman"). Their saved rows stay in the board; scripts/gbp/report-emails.mjs stops saving new ones.
+const HIDDEN_GBP = [/tablelands/i, /resolute/i, /brett/i];
 
 // Accounts with no automatic numbers yet, so the gap stays visible on the page. Each line hides itself
 // once that source has a row in the week shown (the GBP line: once any GBP month is saved).
@@ -88,8 +93,19 @@ export function StatsClient() {
       .then(({ data, error }) => {
         if (error) setFailed(true);
         const all = (data ?? []) as { board: string; data: AnalyticsRow | GbpMonthRow }[];
-        setRows(all.filter((r) => r.board === "analytics").map((r) => r.data as AnalyticsRow));
-        setGbp(all.filter((r) => r.board === "analytics-gbp").map((r) => r.data as GbpMonthRow));
+        // Rows saved before the Vault got its own brand say LachlanCB, so GHL rows are re-labelled from the account name.
+        setRows(
+          all
+            .filter((r) => r.board === "analytics")
+            .map((r) => r.data as AnalyticsRow)
+            .map((r) => (r.source === "ghl" ? { ...r, brand: brandFor(r.name) } : r)),
+        );
+        setGbp(
+          all
+            .filter((r) => r.board === "analytics-gbp")
+            .map((r) => r.data as GbpMonthRow)
+            .filter((r) => !HIDDEN_GBP.some((re) => re.test(r.profile))),
+        );
         setLoaded(true);
       });
   }, []);
@@ -118,6 +134,8 @@ export function StatsClient() {
 
   return (
     <div className="px-4 sm:px-6 py-5 space-y-6 max-w-5xl">
+      <Trends rows={rows} />
+
       <div className="flex flex-wrap items-center gap-2">
         {weeks.slice(0, 8).map((w) => (
           <button
