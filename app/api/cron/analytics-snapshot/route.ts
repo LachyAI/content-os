@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { buildGhlSnapshot, saveAnalyticsRows } from "@/lib/ghl-analytics";
+import { buildPostRows, savePostRows } from "@/lib/ghl-posts";
 
 export const maxDuration = 120;
 
@@ -13,9 +14,18 @@ export async function GET(req: Request) {
   try {
     const { week, rows, skipped } = await buildGhlSnapshot();
     const saved = await saveAnalyticsRows(rows);
+    // Posts keep collecting likes for days, so each run refreshes the last 60 days. A failure here
+    // must not lose the account snapshot, which GHL can't give back next week.
+    let posts: number | string;
+    try {
+      posts = await savePostRows(await buildPostRows(60));
+    } catch (e) {
+      posts = `error: ${(e as Error).message.slice(0, 200)}`;
+    }
     return NextResponse.json({
       week,
       saved,
+      posts,
       accounts: rows.map((r) => `${r.platform}/${r.name}: ${r.impressions} impressions`),
       skipped,
     });
