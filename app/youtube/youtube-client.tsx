@@ -1,6 +1,7 @@
 'use client'
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import { useSupabaseBoard, type BoardCard } from "@/lib/use-supabase-board";
 import { DragDropContext, Droppable, Draggable, DropResult } from "@hello-pangea/dnd";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -1333,28 +1334,42 @@ function TagsManager({ channel }: { channel: YTChannel }) {
 
 export function YouTubeClient({ channel = "ai" }: { channel?: YTChannel }) {
   const cfg = YT_CHANNELS[channel];
-  const [videos, setVideos] = useState<VideoCard[]>([]);
-  const [mounted, setMounted] = useState(false);
+  // Cards live in the shared Supabase board (board "youtube-seo" / "youtube-ai"), like the LinkedIn and X boards, so
+  // scripts/pulse/ideas.mjs can add idea cards and every device sees the same board. Until 2026-12-20 they lived only
+  // in this browser's localStorage under cfg.postsKey.
+  const board = useSupabaseBoard<BoardCard>(`youtube-${channel}`, "yt");
+  const videos = board.cards as unknown as VideoCard[];
+  const mounted = board.mounted;
+  const moved = useRef(false);
   const [groupByDate, setGroupByDate] = useState(false);
   const [dateFilter, setDateFilter] = useState<"all" | "dated" | "undated" | "archived">("all");
 
-  useEffect(() => {
-    const seed = cfg.seedSamples ? SAMPLE_VIDEOS : [];
-    try {
-      const stored = localStorage.getItem(cfg.postsKey);
-      setVideos(stored ? (JSON.parse(stored) as VideoCard[]) : seed);
-    } catch {
-      setVideos(seed);
-    }
-    setMounted(true);
-  }, [cfg.postsKey, cfg.seedSamples]);
-
   function persist(updated: VideoCard[]) {
-    setVideos(updated);
-    try {
-      localStorage.setItem(cfg.postsKey, JSON.stringify(updated));
-    } catch { /* ignore */ }
+    void board.commit(
+      updated.map((v) => ({ ...v, text: v.title, createdAt: v.createdAt ?? new Date().toISOString() })) as unknown as BoardCard[]
+    );
   }
+
+  // One-time move per browser: merge any cards this browser still holds into the shared board, by id, so no device's
+  // cards are lost. The local copy stays as a backup; the flag stops it being merged twice.
+  useEffect(() => {
+    if (!board.mounted || moved.current) return;
+    moved.current = true;
+    const flag = `${cfg.postsKey}-moved-to-db`;
+    let local: VideoCard[] = [];
+    let first = true;
+    try {
+      first = !localStorage.getItem(flag);
+      if (first) local = JSON.parse(localStorage.getItem(cfg.postsKey) ?? "[]") as VideoCard[];
+      localStorage.setItem(flag, new Date().toISOString());
+    } catch { /* unreadable local copy: nothing to move */ }
+    const have = new Set(board.cards.map((c) => c.id));
+    const extra = local.filter((v) => v.id && !have.has(v.id));
+    if (extra.length) persist([...videos, ...extra]);
+    else if (first && !board.cards.length && cfg.seedSamples) persist(SAMPLE_VIDEOS);
+    // Runs once, after the board first loads; the `moved` ref guards it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [board.mounted]);
 
   function addVideo(video: VideoCard) {
     persist([video, ...videos]);
